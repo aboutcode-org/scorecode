@@ -1,52 +1,110 @@
 [build-system]
-requires = ["setuptools >= 50", "wheel", "setuptools_scm[toml] >= 6"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools_scm]
-# this is used populated when creating a git archive
-# and when there is .git dir and/or there is no git installed
-fallback_version = "9999.$Format:%h-%cs$"
+[project]
+name = "scorecode"
+version = "0.0.4"
+description = "A package to fetch data from OpenSSF Scorecard API"
+readme = "README.rst"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+    { name = "nexB Inc.", email = "info@aboutcode.org" }
+]
+keywords = ["Scorecard", "ScoreCode", "OpenSSF", "OSSF", "Vulnerability Analysis"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: Utilities",
+]
+dependencies = [
+    "requests>=2.33.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "django",
+    "pytest",
+    "ruff",
+]
+
+[project.urls]
+Homepage = "https://github.com/aboutcode-org/scorecode"
+Changelog = "https://github.com/aboutcode-org/scorecode/blob/main/CHANGELOG.rst"
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
-norecursedirs = [
-   ".git",
-   "bin",
-   "dist",
-   "build",
-   "_build",
-   "dist",
-   "etc",
-   "local",
-   "ci",
-   "docs",
-   "man",
-   "share",
-   "samples",
-   ".cache",
-   ".settings",
-   "Include",
-   "include",
-   "Lib",
-   "lib",
-   "lib64",
-   "Lib64",
-   "Scripts",
-   "thirdparty",
-   "tmp",
-   "venv",
-   "tests/data",
-   ".eggs",
-   "src/*/data",
-   "tests/*/data"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Rules: https://docs.astral.sh/ruff/rules/
+select = [
+    "A",       # flake8-builtins
+    "B",       # flake8-bugbear
+    "C90",     # McCabe complexity
+    "D",       # pydocstyle
+    "DJ",      # flake8-django
+    "E",       # pycodestyle
+    "ERA",     # commented-out code
+    "F",       # Pyflakes
+    "FIX",     # flake8-fixme
+    "G",       # logging format
+    "I",       # isort
+    "LOG",     # flake8-logging
+    "N",       # pep8-naming
+    "PGH",     # pygrep-hooks
+    "PIE",     # flake8-pie
+    "PLC",     # Pylint conventions
+    "PLE",     # Pylint errors
+    "PLW",     # Pylint warnings
+    "PT",      # flake8-pytest-style
+    "PTH",     # pathlib
+    "RET",     # flake8-return
+    "RUF",     # Ruff-specific rules
+    "S",       # flake8-bandit
+    "SIM",     # flake8-simplify
+    "T20",     # print
+    "TID251",  # banned imports
+    "UP",      # pyupgrade
+    "W",       # pycodestyle warnings
+]
+# RET503 requires an explicit `return None`.
+ignore = ["D1", "D203", "D205", "D212", "D400", "D415", "RET503"]
+
+[tool.ruff.lint.isort]
+force-single-line = true
+sections = { django = ["django"] }
+section-order = [
+    "future",
+    "standard-library",
+    "django",
+    "third-party",
+    "first-party",
+    "local-folder",
 ]
 
-python_files = "*.py"
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing".msg = "Use the built-in types."
 
-python_classes = "Test"
-python_functions = "test"
+[tool.ruff.lint.mccabe]
+max-complexity = 10
 
-addopts = [
-    "-rfExXw",
-    "--strict-markers",
-    "--doctest-modules"
-]
+[tool.ruff.lint.per-file-ignores]
+# pytest uses assert
+"tests/*" = ["S101"]

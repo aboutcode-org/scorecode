@@ -14,59 +14,52 @@ import requests
 from scorecode import OSSF_SCORECARD_API_URL
 from scorecode.models import PackageScore
 
+# Timeout in seconds of the requests to the repository hosts and the Scorecard API.
+REQUEST_TIMEOUT = 10
+
+RepoData = namedtuple("RepoData", ["platform", "org", "repo"])
+
 
 def fetch_scorecard(platform, org, repo):
     """
-    Return a `PackageScore` object with OSSF scorecard data for a specific repo
-    For example : for this repository : github.com/aboutcode-org/scorecode
-        github.com is platform
-        aboutcode-org is org
-        scorecode is repo
+    Return a `PackageScore` with the OpenSSF Scorecard data of a repository.
+    For https://github.com/aboutcode-org/scorecode, the platform is "github.com",
+    the org is "aboutcode-org" and the repo is "scorecode".
+    Raise a `requests.HTTPError` on an error response.
     """
-
     url = f"{OSSF_SCORECARD_API_URL}/projects/{platform}/{org}/{repo}"
-    response = requests.get(url)
-
-    if response.ok:
-        score_data = response.json()
-        return PackageScore.from_data(score_data)
-    else:
-        response.raise_for_status()
+    response = requests.get(url, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    return PackageScore.from_data(response.json())
 
 
 def is_available():
-    """Return True if the configured Scorecard server is available."""
-
+    """Return True if the Scorecard API is available."""
     try:
-        session = requests.Session()
-        response = session.get(OSSF_SCORECARD_API_URL)
+        response = requests.get(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
-    except requests.exceptions.RequestException as request_exception:
+    except requests.RequestException:
         return False
 
-    return response.ok
+    return True
 
 
-def fetch_scorecard_info(package, logger=None):
+def fetch_scorecard_info(package):
     """
-    Return scorecard info for a list of discovered packages.
+    Return a `PackageScore` for the repository of the ``package`` `vcs_url`,
+    or None when that URL is not a supported repository.
     """
     url = package.vcs_url
     if url:
         repo_data = extract_repo_info(url, check_url_existence=True)
         if repo_data:
-            scorecard_data = fetch_scorecard(
+            return fetch_scorecard(
                 platform=repo_data.platform, org=repo_data.org, repo=repo_data.repo
             )
-            return scorecard_data
 
 
 def extract_repo_info(url, check_url_existence=False):
-    """
-    Extract platform, org, and repo from a given GitHub or GitLab URL.
-    """
-    RepoData = namedtuple("RepoData", ["platform", "org", "repo"])
-
+    """Extract platform, org, and repo from a given GitHub or GitLab URL."""
     parsed_url = urlparse(url)
     hostname = parsed_url.hostname
 
@@ -91,7 +84,7 @@ def extract_repo_info(url, check_url_existence=False):
 
     if check_url_existence:
         try:
-            response = requests.head(repo_url)
+            response = requests.head(repo_url, timeout=REQUEST_TIMEOUT)
             if not response.ok:
                 return None
         except requests.RequestException:

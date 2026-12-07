@@ -6,21 +6,33 @@
 # See https://aboutcode.org for more information about nexB OSS projects.
 #
 
-import attr
-from commoncode.datautils import Date
-from commoncode.datautils import List
-from commoncode.datautils import String
+from dataclasses import asdict
+from dataclasses import dataclass
+from dataclasses import field
+from dataclasses import fields
 
 from scorecode.utils import remove_fragment
 
 
-class ModelMixin:
+def to_string(value):
+    """Return ``value`` as a string, or an empty string when it is None."""
+    if value is None:
+        return ""
+    return str(value)
 
-    def to_dict(self, **kwargs):
-        """
-        Return a mapping of primitive Python types.
-        """
-        return attr.asdict(self)
+
+def get_documentation_url(checks_data):
+    """Return the documentation URL of the first check, without its fragment."""
+    if not checks_data:
+        return ""
+    documentation = checks_data[0].get("documentation") or {}
+    return remove_fragment(documentation.get("url"))
+
+
+class ModelMixin:
+    def to_dict(self):
+        """Return a mapping of primitive Python types."""
+        return asdict(self)
 
     @classmethod
     def from_dict(cls, mapping):
@@ -29,104 +41,58 @@ class ModelMixin:
         attributes provided in ``kwargs`` that do not exist as declared attributes
         in the ``cls`` class.
         """
-        known_attr = attr.fields_dict(cls)
+        known_attr = {model_field.name for model_field in fields(cls)}
         kwargs = {k: v for k, v in mapping.items() if k in known_attr}
         return cls(**kwargs)
 
 
-@attr.attributes(slots=True)
+@dataclass(slots=True)
 class ScorecardCheck(ModelMixin):
-
-    check_name = String(
-        repr=True,
-        label="check name",
-        help="Defines the name of check corresponding to the OSSF score"
-        "For example: Code-Review or CII-Best-Practices"
-        "These are the some of the checks which are performed on a scanned "
-        "package",
-    )
-
-    check_score = String(
-        repr=True,
-        label="check score",
-        help="Defines the score of the check for the package scanned"
-        "For Eg : 9 is a score given for Code-Review",
-    )
-
-    reason = String(
-        repr=True,
-        label="reason",
-        help="Gives a reason why a score was given for a specific check"
-        "For eg, : Found 9/10 approved changesets -- score normalized to 9",
-    )
-
-    details = List(
-        repr=True, label="score details", help="A list of details/errors regarding the score"
-    )
+    # For example: Code-Review or CII-Best-Practices
+    check_name: str = ""
+    check_score: str = ""
+    # For example: Found 9/10 approved changesets
+    reason: str = ""
+    details: list[str] = field(default_factory=list)
 
     @classmethod
     def from_data(cls, check_data):
-        """
-        Return a list of check objects for a package.
-        """
-        checks = []
-
-        for check in check_data:
-            data = {
-                "check_name": check.get("name"),
-                "check_score": str(check.get("score")),
-                "reason": check.get("reason", None),
-                "details": check.get("details", None),
-            }
-            checks.append(cls(**data))
-
-        return checks
+        """Return a list of check objects for a package."""
+        return [
+            cls(
+                check_name=check.get("name") or "",
+                check_score=to_string(check.get("score")),
+                reason=check.get("reason") or "",
+                details=check.get("details") or [],
+            )
+            for check in check_data
+        ]
 
 
-@attr.attributes(slots=True)
+@dataclass(slots=True)
 class PackageScore(ModelMixin):
-    """
-    Class for storing scorecard data related to packages.
-    """
+    """Class for storing scorecard data related to packages."""
 
-    scoring_tool = String(
-        repr=True,
-        label="scoring tool",
-        help="Defines the source of a score or any other scoring metrics"
-        "For example: ossf-scorecard for scorecard data",
-    )
-
-    scoring_tool_version = String(
-        repr=True,
-        label="scoring tool version",
-        help="Defines the version of the scoring tool used for scanning the package",
-    )
-
-    score = String(repr=True, label="score", help="Score of the package which is scanned")
-
-    scoring_tool_documentation_url = String(
-        repr=True, label="scoring documentation url", help="Version of the package as a string."
-    )
-
-    score_date = Date(repr=True, label="score date", help="score date")
-
-    checks = List(item_type=ScorecardCheck, label="checks", help="List of all checks used")
+    scoring_tool: str = ""
+    scoring_tool_version: str = ""
+    score: str = ""
+    scoring_tool_documentation_url: str = ""
+    # ISO 8601 date string
+    score_date: str | None = None
+    checks: list[ScorecardCheck] = field(default_factory=list, repr=False)
 
     @classmethod
     def from_data(cls, scorecard_data):
-        """
-        Return PackageScore object created from a `scorecard_data` mapping.
-        """
-        data = {
-            "score": str(scorecard_data.get("score")),
-            "scoring_tool_version": scorecard_data.get("scorecard").get("version"),
-            "scoring_tool_documentation_url": remove_fragment(
-                scorecard_data.get("checks")[0].get("documentation").get("url")
-            ),
-            # This needs to be a constant variable
-            "scoring_tool": "ossf_scorecard",
-            "score_date": scorecard_data.get("date", None),
-            "checks": ScorecardCheck.from_data(scorecard_data.get("checks", [])),
-        }
+        """Return PackageScore object created from a `scorecard_data` mapping."""
+        checks_data = scorecard_data.get("checks") or []
+        scorecard = scorecard_data.get("scorecard") or {}
 
-        return cls(**data)
+        return cls(
+            # Same value as the Django `PackageScoreMixin.ScoringTool.OSSF` choice.
+            scoring_tool="ossf-scorecard",
+            scoring_tool_version=scorecard.get("version") or "",
+            score=to_string(scorecard_data.get("score")),
+            scoring_tool_documentation_url=get_documentation_url(checks_data),
+            score_date=scorecard_data.get("date"),
+            checks=ScorecardCheck.from_data(checks_data),
+        )
