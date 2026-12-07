@@ -14,6 +14,9 @@ import requests
 from scorecode import OSSF_SCORECARD_API_URL
 from scorecode.models import PackageScore
 
+# Timeout in seconds of the requests to the repository hosts and the Scorecard API.
+REQUEST_TIMEOUT = 10
+
 
 def fetch_scorecard(platform, org, repo):
     """
@@ -25,7 +28,7 @@ def fetch_scorecard(platform, org, repo):
     """
 
     url = f"{OSSF_SCORECARD_API_URL}/projects/{platform}/{org}/{repo}"
-    response = requests.get(url)
+    response = requests.get(url, timeout=REQUEST_TIMEOUT)
 
     if response.ok:
         score_data = response.json()
@@ -39,9 +42,9 @@ def is_available():
 
     try:
         session = requests.Session()
-        response = session.get(OSSF_SCORECARD_API_URL)
+        response = session.get(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
-    except requests.exceptions.RequestException as request_exception:
+    except requests.exceptions.RequestException:
         return False
 
     return response.ok
@@ -91,7 +94,7 @@ def extract_repo_info(url, check_url_existence=False):
 
     if check_url_existence:
         try:
-            response = requests.head(repo_url)
+            response = requests.head(repo_url, timeout=REQUEST_TIMEOUT)
             if not response.ok:
                 return None
         except requests.RequestException:

@@ -15,7 +15,6 @@ from scorecode.utils import remove_fragment
 
 
 class ModelMixin:
-
     def to_dict(self, **kwargs):
         """
         Return a mapping of primitive Python types.
@@ -36,7 +35,6 @@ class ModelMixin:
 
 @attr.attributes(slots=True)
 class ScorecardCheck(ModelMixin):
-
     check_name = String(
         repr=True,
         label="check name",

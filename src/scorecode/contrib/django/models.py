@@ -87,7 +87,6 @@ class PackageScoreMixin(models.Model):
 
 
 class ScorecardChecksMixin(models.Model):
-
     check_name = models.CharField(
         max_length=100,
         blank=True,

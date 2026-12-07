@@ -6,55 +6,56 @@
 # See https://aboutcode.org for more information about nexB OSS projects.
 #
 
-import pytest
+import json
+from pathlib import Path
+from unittest import mock
 
+from scorecode import OSSF_SCORECARD_API_URL
+from scorecode.ossf_scorecard import REQUEST_TIMEOUT
+from scorecode.ossf_scorecard import extract_repo_info
 from scorecode.ossf_scorecard import fetch_scorecard
+from scorecode.ossf_scorecard import is_available
 
-# Define a list of test cases with different platforms, organizations, and repositories
-test_cases = [
-    ("github.com", "nexB", "scancode-toolkit"),
-    ("github.com", "tensorflow", "tensorflow"),
-    ("github.com", "apache", "spark"),
-    ("gitlab.com", "gitlab-org", "gitlab"),
-]
+TEST_DATA_DIR = Path(__file__).parent / "data"
 
 
-@pytest.mark.parametrize("platform, org, repo", test_cases)
-def test_get_scorecard(platform, org, repo):
-    data = fetch_scorecard(platform, org, repo)
+def test_fetch_scorecard():
+    response_location = TEST_DATA_DIR / "ossf-scorecard-response.json"
+    scorecard_data = json.loads(response_location.read_text())
 
-    # Check that the data object contains the expected fields
-    assert hasattr(data, "scoring_tool")
-    assert hasattr(data, "scoring_tool_version")
-    assert hasattr(data, "score_date")
-    assert hasattr(data, "score")
-    assert hasattr(data, "scoring_tool_documentation_url")
-    assert hasattr(data, "checks")
+    with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
+        mock_get.return_value.ok = True
+        mock_get.return_value.json.return_value = scorecard_data
+        package_score = fetch_scorecard("github.com", "ossf", "scorecard")
 
-    # Validate the types of the fields
-    assert isinstance(data.scoring_tool, str)
-    assert isinstance(data.scoring_tool_version, str)
-    assert isinstance(data.score_date, str)
-    assert isinstance(data.score, str)
-    assert isinstance(data.scoring_tool_documentation_url, str)
-    assert isinstance(data.checks, list)
+    mock_get.assert_called_once_with(
+        f"{OSSF_SCORECARD_API_URL}/projects/github.com/ossf/scorecard",
+        timeout=REQUEST_TIMEOUT,
+    )
+    assert package_score.scoring_tool == "ossf_scorecard"
+    assert package_score.scoring_tool_version == "v5.6.0"
+    assert package_score.score == "8.3"
+    assert package_score.score_date == "2026-11-13T23:08:45Z"
+    assert package_score.scoring_tool_documentation_url == (
+        "https://github.com/ossf/scorecard/blob/"
+        "61e84743356275f6ffca23b1b2f2cb945e19eb96/docs/checks.md"
+    )
+    assert len(package_score.checks) == 18
+    first_check = package_score.checks[0]
+    assert first_check.check_name == "Dangerous-Workflow"
+    assert first_check.check_score == "10"
+    assert first_check.reason == "no dangerous workflow patterns detected"
 
-    # Check that the URL is valid and has the expected structure
-    assert data.scoring_tool_documentation_url.startswith("https://github.com/")
-    assert "docs/checks.md" in data.scoring_tool_documentation_url
 
-    # Check that data.checks contains valid ScorecardCheck objects
-    for check in data.checks:
-        assert hasattr(check, "check_name")
-        assert hasattr(check, "check_score")
-        assert hasattr(check, "reason")
-        assert hasattr(check, "details")
+def test_is_available_timeout():
+    with mock.patch("scorecode.ossf_scorecard.requests.Session") as mock_session:
+        is_available()
+    mock_session.return_value.get.assert_called_once_with(
+        OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT
+    )
 
-        assert isinstance(check.check_name, str)
-        assert isinstance(check.check_score, str)
-        assert isinstance(check.reason, (str, type(None)))  # Allow None if not provided
-        assert isinstance(check.details, (list, type(None)))  # Allow None or list
 
-        # If details exist, ensure all elements are strings
-        if check.details:
-            assert all(isinstance(detail, str) for detail in check.details)
+def test_extract_repo_info_existence_check_timeout():
+    with mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head:
+        extract_repo_info("https://github.com/ossf/scorecard", check_url_existence=True)
+    mock_head.assert_called_once_with("https://github.com/ossf/scorecard", timeout=REQUEST_TIMEOUT)
