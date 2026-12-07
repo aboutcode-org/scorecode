@@ -54,14 +54,37 @@ target-version = "py312"
 [tool.ruff.lint]
 # Rules: https://docs.astral.sh/ruff/rules/
 select = [
-    "E",  # pycodestyle
-    "W",  # pycodestyle warnings
-    "F",  # Pyflakes
-    "UP", # pyupgrade
-    "S",  # flake8-bandit
-    "I",  # isort
-    "C9", # McCabe complexity
+    "A",       # flake8-builtins
+    "B",       # flake8-bugbear
+    "C90",     # McCabe complexity
+    "D",       # pydocstyle
+    "DJ",      # flake8-django
+    "E",       # pycodestyle
+    "ERA",     # commented-out code
+    "F",       # Pyflakes
+    "FIX",     # flake8-fixme
+    "G",       # logging format
+    "I",       # isort
+    "LOG",     # flake8-logging
+    "N",       # pep8-naming
+    "PGH",     # pygrep-hooks
+    "PIE",     # flake8-pie
+    "PLC",     # Pylint conventions
+    "PLE",     # Pylint errors
+    "PLW",     # Pylint warnings
+    "PT",      # flake8-pytest-style
+    "PTH",     # pathlib
+    "RET",     # flake8-return
+    "RUF",     # Ruff-specific rules
+    "S",       # flake8-bandit
+    "SIM",     # flake8-simplify
+    "T20",     # print
+    "TID251",  # banned imports
+    "UP",      # pyupgrade
+    "W",       # pycodestyle warnings
 ]
+# RET503 requires an explicit `return None`.
+ignore = ["D1", "D203", "D205", "D212", "D400", "D415", "RET503"]
 
 [tool.ruff.lint.isort]
 force-single-line = true
@@ -74,6 +97,9 @@ section-order = [
     "first-party",
     "local-folder",
 ]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing".msg = "Use the built-in types."
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10

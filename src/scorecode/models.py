@@ -16,9 +16,7 @@ from scorecode.utils import remove_fragment
 
 class ModelMixin:
     def to_dict(self, **kwargs):
-        """
-        Return a mapping of primitive Python types.
-        """
+        """Return a mapping of primitive Python types."""
         return asdict(self)
 
     @classmethod
@@ -44,9 +42,7 @@ class ScorecardCheck(ModelMixin):
 
     @classmethod
     def from_data(cls, check_data):
-        """
-        Return a list of check objects for a package.
-        """
+        """Return a list of check objects for a package."""
         checks = []
 
         for check in check_data:
@@ -63,9 +59,7 @@ class ScorecardCheck(ModelMixin):
 
 @dataclass(slots=True)
 class PackageScore(ModelMixin):
-    """
-    Class for storing scorecard data related to packages.
-    """
+    """Class for storing scorecard data related to packages."""
 
     scoring_tool: str | None = None
     scoring_tool_version: str | None = None
@@ -77,9 +71,7 @@ class PackageScore(ModelMixin):
 
     @classmethod
     def from_data(cls, scorecard_data):
-        """
-        Return PackageScore object created from a `scorecard_data` mapping.
-        """
+        """Return PackageScore object created from a `scorecard_data` mapping."""
         data = {
             "score": str(scorecard_data.get("score")),
             "scoring_tool_version": scorecard_data.get("scorecard").get("version"),

@@ -15,9 +15,7 @@ from django.utils.translation import gettext_lazy as _
 
 
 class PackageScoreMixin(models.Model):
-    """
-    Abstract Model for saving OSSF scorecard data.
-    """
+    """Abstract Model for saving OSSF scorecard data."""
 
     class ScoringTool(models.TextChoices):
         OSSF = "ossf-scorecard"
@@ -62,13 +60,15 @@ class PackageScoreMixin(models.Model):
         help_text=_("Date when the scoring was calculated on the package"),
     )
 
+    class Meta:
+        abstract = True
+
     @classmethod
     def parse_score_date(cls, date_str, formats=None):
         """
         Parse a date string into a timezone-aware datetime object,
         or return None if parsing fails.
         """
-
         if not formats:
             formats = ["%Y-%m-%d", "%Y-%m-%dT%H:%M:%SZ"]
 
@@ -81,9 +81,6 @@ class PackageScoreMixin(models.Model):
                     continue
 
         return None
-
-    class Meta:
-        abstract = True
 
 
 class ScorecardChecksMixin(models.Model):

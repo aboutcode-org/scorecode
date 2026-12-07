@@ -26,20 +26,17 @@ def fetch_scorecard(platform, org, repo):
         aboutcode-org is org
         scorecode is repo
     """
-
     url = f"{OSSF_SCORECARD_API_URL}/projects/{platform}/{org}/{repo}"
     response = requests.get(url, timeout=REQUEST_TIMEOUT)
 
     if response.ok:
         score_data = response.json()
         return PackageScore.from_data(score_data)
-    else:
-        response.raise_for_status()
+    response.raise_for_status()
 
 
 def is_available():
     """Return True if the configured Scorecard server is available."""
-
     try:
         session = requests.Session()
         response = session.get(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
@@ -51,23 +48,18 @@ def is_available():
 
 
 def fetch_scorecard_info(package, logger=None):
-    """
-    Return scorecard info for a list of discovered packages.
-    """
+    """Return scorecard info for a list of discovered packages."""
     url = package.vcs_url
     if url:
         repo_data = extract_repo_info(url, check_url_existence=True)
         if repo_data:
-            scorecard_data = fetch_scorecard(
+            return fetch_scorecard(
                 platform=repo_data.platform, org=repo_data.org, repo=repo_data.repo
             )
-            return scorecard_data
 
 
 def extract_repo_info(url, check_url_existence=False):
-    """
-    Extract platform, org, and repo from a given GitHub or GitLab URL.
-    """
+    """Extract platform, org, and repo from a given GitHub or GitLab URL."""
     RepoData = namedtuple("RepoData", ["platform", "org", "repo"])
 
     parsed_url = urlparse(url)
