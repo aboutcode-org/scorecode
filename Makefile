@@ -34,6 +34,6 @@ test:
 
 clean:
 	@echo "-> Remove the virtualenv and the build files"
-	rm -rf ${VENV} build dist src/*.egg-info
+	rm -rf .venv/ .*_cache/ src/*.egg-info/ build/ dist/
 
 .PHONY: dev fix valid check test clean
