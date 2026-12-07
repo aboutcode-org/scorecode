@@ -26,8 +26,8 @@ class PackageScoreMixin(models.Model):
         choices=ScoringTool.choices,
         blank=True,
         help_text=_(
-            "Defines the source of a score or any other scoring metrics"
-            "For example: ossf-scorecard for scorecard data"
+            "Source of the score or other scoring metrics. "
+            "For example: ossf-scorecard for OpenSSF Scorecard data."
         ),
     )
 
@@ -35,9 +35,8 @@ class PackageScoreMixin(models.Model):
         max_length=50,
         blank=True,
         help_text=_(
-            "Defines the version of the scoring tool used for scanning the"
-            "package"
-            "For Eg : 4.6 current version of OSSF - scorecard"
+            "Version of the scoring tool used to score the package. "
+            "For example: v5.6.0 for OpenSSF Scorecard."
         ),
     )
 
@@ -47,8 +46,8 @@ class PackageScoreMixin(models.Model):
         help_text=_("Score of the package which is scanned"),
     )
 
-    scoring_tool_documentation_url = models.CharField(
-        max_length=100,
+    scoring_tool_documentation_url = models.URLField(
+        max_length=1024,
         blank=True,
         help_text=_("Documentation URL of the scoring tool used"),
     )
@@ -84,31 +83,29 @@ class PackageScoreMixin(models.Model):
 
 
 class ScorecardChecksMixin(models.Model):
+    """Abstract Model for saving the checks of OSSF scorecard data."""
+
     check_name = models.CharField(
         max_length=100,
         blank=True,
         help_text=_(
-            "Defines the name of check corresponding to the OSSF score"
-            "For example: Code-Review or CII-Best-Practices"
-            "These are the some of the checks which are performed on a scanned package"
+            "Name of a check performed on the package to compute its score. "
+            "For example: Code-Review or CII-Best-Practices."
         ),
     )
 
     check_score = models.CharField(
         max_length=50,
         blank=True,
-        help_text=_(
-            "Defines the score of the check for the package scanned"
-            "For Eg : 9 is a score given for Code-Review"
-        ),
+        help_text=_("Score of the check for the package. For example: 9 for Code-Review."),
     )
 
     reason = models.CharField(
         max_length=300,
         blank=True,
         help_text=_(
-            "Gives a reason why a score was given for a specific check"
-            "For eg, : Found 9/10 approved changesets -- score normalized to 9"
+            "Reason for the score of the check. "
+            "For example: Found 9/10 approved changesets, score normalized to 9."
         ),
     )
 
