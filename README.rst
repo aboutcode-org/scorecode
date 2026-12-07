@@ -1,20 +1,13 @@
-=============================
+=========
 ScoreCode
-=============================
+=========
 
-ScoreCode is a tool for assessing the security and compliance of software projects. It
-evaluates various aspects of a project's security posture and generates a scorecard to help organizations understand the security risks associated with the software.
-
-**Features:**
-- Automated security assessment
-- Comprehensive scoring based on multiple criteria
-- Easy integration with existing workflows
-- Supports various platforms and repositories
+ScoreCode fetches the `OpenSSF Scorecard <https://scorecard.dev/>`_ data of GitHub and
+GitLab repositories from the Scorecard API, and provides abstract Django models to store
+this data.
 
 Installation
 ------------
-
-To install Scorecard, you can use pip:
 
 .. code-block:: bash
 
@@ -23,22 +16,36 @@ To install Scorecard, you can use pip:
 Usage
 -----
 
-To use Scorecard, you need to call the `fetch_scorecard` function with the appropriate parameters. Below is a basic usage example:
+Fetch the Scorecard data of a repository:
 
 .. code-block:: python
 
     from scorecode.ossf_scorecard import fetch_scorecard
 
-    # Fetch the scorecard data for a specific platform org and repo
-    data = fetch_scorecard(platform="github.com", org="nexB", repo="scancode-toolkit")
+    package_score = fetch_scorecard(platform="github.com", org="nexB", repo="scancode-toolkit")
 
-    # Print the results
-    print("Scoring Tool:", data.scoring_tool)
-    print("Scoring Tool Version:", data.scoring_tool_version)
-    print("Score Date:", data.score_date)
-    print("Score:", data.score)
-    print("Documentation URL:", data.scoring_tool_documentation_url)
+    print(package_score.score, package_score.score_date)
+    for check in package_score.checks:
+        print(check.check_name, check.check_score, check.reason)
 
+``fetch_scorecard`` raises a ``requests.HTTPError`` when the API has no data for the
+repository.
+
+Fetch the Scorecard data of a package from its ``vcs_url`` attribute.
+``fetch_scorecard_info`` returns None when the URL is not a GitHub or GitLab repository:
+
+.. code-block:: python
+
+    from scorecode.ossf_scorecard import fetch_scorecard_info
+    from scorecode.ossf_scorecard import is_available
+
+    if is_available():
+        package_score = fetch_scorecard_info(package)
+
+Store the data in Django models: ``PackageScoreMixin`` and ``ScorecardChecksMixin`` in
+``scorecode.contrib.django.models`` are abstract models providing the score and check
+fields. Django is not a dependency of ScoreCode: install it in the project using these
+mixins.
 
 Testing
 -------
