@@ -43,8 +43,11 @@ To use Scorecard, you need to call the `fetch_scorecard` function with the appro
 Testing
 -------
 
-To run the tests, use pytest. Ensure that all dependencies are installed and then execute:
+Create the virtualenv with the development dependencies, then run the tests and the
+code checks:
 
 .. code-block:: bash
 
+    make dev
     make test
+    make check
