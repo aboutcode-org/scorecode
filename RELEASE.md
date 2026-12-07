@@ -13,8 +13,8 @@
 
   ```sh
   VERSION=vx.x.x  # <- Set the new version here
-  git tag -a $VERSION -m ""
-  git push origin $VERSION
+  git tag --annotate "$VERSION" --message ""
+  git push origin "$VERSION"
   ```
 
 - Review the [GitHub release](https://github.com/aboutcode-org/scorecode/releases)
@@ -24,6 +24,7 @@ PyPI uploads use [trusted publishing](https://docs.pypi.org/trusted-publishers/)
 token. The `publish-pypi-release.yml` workflow and the `pypi` environment of this
 repository must be registered as a trusted publisher in the
 [PyPI project settings](https://pypi.org/manage/project/scorecode/settings/publishing/).
+The `pypi` environment only allows deployments from `v*.*.*` tags.
 
 ## Manual build
 
