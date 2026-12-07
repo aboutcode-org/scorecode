@@ -1,0 +1,37 @@
+#
+# Copyright (c) nexB Inc. and others. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+# See http://www.apache.org/licenses/LICENSE-2.0 for the license text.
+# See https://github.com/aboutcode-org/scorecode for support or download.
+# See https://aboutcode.org for more information about nexB OSS projects.
+#
+
+from scorecode.models import PackageScore
+from scorecode.models import ScorecardCheck
+
+
+def test_package_score_to_dict():
+    check = ScorecardCheck(check_name="Code-Review", check_score="9", reason="Found 9/10")
+    package_score = PackageScore(scoring_tool="ossf_scorecard", score="8.3", checks=[check])
+
+    assert package_score.to_dict() == {
+        "scoring_tool": "ossf_scorecard",
+        "scoring_tool_version": None,
+        "score": "8.3",
+        "scoring_tool_documentation_url": None,
+        "score_date": None,
+        "checks": [
+            {
+                "check_name": "Code-Review",
+                "check_score": "9",
+                "reason": "Found 9/10",
+                "details": [],
+            }
+        ],
+    }
+
+
+def test_package_score_from_dict_ignores_unknown_keys():
+    package_score = PackageScore.from_dict({"score": "8.3", "unknown": "value"})
+
+    assert package_score == PackageScore(score="8.3")

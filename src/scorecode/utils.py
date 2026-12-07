@@ -9,9 +9,5 @@
 
 def remove_fragment(url: str):
     """Return a URL without fragments"""
-    try:
-        if url:
-            return url.split("#", maxsplit=1)[0]
-
-    except ValueError:
-        return None
+    if url:
+        return url.split("#", maxsplit=1)[0]
