@@ -27,8 +27,6 @@ classifiers = [
     "Topic :: Utilities",
 ]
 dependencies = [
-    "attrs>=23.2.0",
-    "commoncode",
     "requests>=2.7.0",
 ]
 

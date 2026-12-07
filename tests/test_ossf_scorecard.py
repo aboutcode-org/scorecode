@@ -11,6 +11,8 @@ from pathlib import Path
 from unittest import mock
 
 from scorecode import OSSF_SCORECARD_API_URL
+from scorecode.models import PackageScore
+from scorecode.models import ScorecardCheck
 from scorecode.ossf_scorecard import REQUEST_TIMEOUT
 from scorecode.ossf_scorecard import extract_repo_info
 from scorecode.ossf_scorecard import fetch_scorecard
@@ -59,3 +61,30 @@ def test_extract_repo_info_existence_check_timeout():
     with mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head:
         extract_repo_info("https://github.com/ossf/scorecard", check_url_existence=True)
     mock_head.assert_called_once_with("https://github.com/ossf/scorecard", timeout=REQUEST_TIMEOUT)
+
+
+def test_package_score_to_dict():
+    check = ScorecardCheck(check_name="Code-Review", check_score="9", reason="Found 9/10")
+    package_score = PackageScore(scoring_tool="ossf_scorecard", score="8.3", checks=[check])
+
+    assert package_score.to_dict() == {
+        "scoring_tool": "ossf_scorecard",
+        "scoring_tool_version": None,
+        "score": "8.3",
+        "scoring_tool_documentation_url": None,
+        "score_date": None,
+        "checks": [
+            {
+                "check_name": "Code-Review",
+                "check_score": "9",
+                "reason": "Found 9/10",
+                "details": [],
+            }
+        ],
+    }
+
+
+def test_package_score_from_dict_ignores_unknown_keys():
+    package_score = PackageScore.from_dict({"score": "8.3", "unknown": "value"})
+
+    assert package_score == PackageScore(score="8.3")
