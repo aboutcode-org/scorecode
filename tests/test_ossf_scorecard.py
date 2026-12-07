@@ -28,7 +28,6 @@ def test_fetch_scorecard():
     scorecard_data = json.loads(response_location.read_text())
 
     with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
-        mock_get.return_value.ok = True
         mock_get.return_value.json.return_value = scorecard_data
         package_score = fetch_scorecard("github.com", "ossf", "scorecard")
 
@@ -36,7 +35,7 @@ def test_fetch_scorecard():
         f"{OSSF_SCORECARD_API_URL}/projects/github.com/ossf/scorecard",
         timeout=REQUEST_TIMEOUT,
     )
-    assert package_score.scoring_tool == "ossf_scorecard"
+    assert package_score.scoring_tool == "ossf-scorecard"
     assert package_score.scoring_tool_version == "v5.6.0"
     assert package_score.score == "8.3"
     assert package_score.score_date == "2026-11-13T23:08:45Z"
@@ -52,11 +51,9 @@ def test_fetch_scorecard():
 
 
 def test_is_available_timeout():
-    with mock.patch("scorecode.ossf_scorecard.requests.Session") as mock_session:
+    with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
         is_available()
-    mock_session.return_value.get.assert_called_once_with(
-        OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT
-    )
+    mock_get.assert_called_once_with(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
 
 
 def test_extract_repo_info_existence_check_timeout():
@@ -67,18 +64,19 @@ def test_extract_repo_info_existence_check_timeout():
 
 def test_fetch_scorecard_raises_on_error_response():
     with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
-        mock_get.return_value.ok = False
         mock_get.return_value.raise_for_status.side_effect = requests.HTTPError("404")
         with pytest.raises(requests.HTTPError):
             fetch_scorecard("github.com", "ossf", "missing")
 
 
 def test_is_available():
-    with mock.patch("scorecode.ossf_scorecard.requests.Session") as mock_session:
-        mock_session.return_value.get.return_value.ok = True
+    with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
         assert is_available() is True
 
-        mock_session.return_value.get.side_effect = requests.ConnectionError
+        mock_get.return_value.raise_for_status.side_effect = requests.HTTPError("503")
+        assert is_available() is False
+
+        mock_get.side_effect = requests.ConnectionError
         assert is_available() is False
 
 

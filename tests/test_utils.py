@@ -16,8 +16,8 @@ from scorecode.utils import remove_fragment
     [
         ("https://github.com/ossf/scorecard#readme", "https://github.com/ossf/scorecard"),
         ("https://github.com/ossf/scorecard", "https://github.com/ossf/scorecard"),
-        ("", None),
-        (None, None),
+        ("", ""),
+        (None, ""),
     ],
 )
 def test_remove_fragment(url, expected):

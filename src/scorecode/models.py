@@ -14,8 +14,23 @@ from dataclasses import fields
 from scorecode.utils import remove_fragment
 
 
+def to_string(value):
+    """Return ``value`` as a string, or an empty string when it is None."""
+    if value is None:
+        return ""
+    return str(value)
+
+
+def get_documentation_url(checks_data):
+    """Return the documentation URL of the first check, without its fragment."""
+    if not checks_data:
+        return ""
+    documentation = checks_data[0].get("documentation") or {}
+    return remove_fragment(documentation.get("url"))
+
+
 class ModelMixin:
-    def to_dict(self, **kwargs):
+    def to_dict(self):
         """Return a mapping of primitive Python types."""
         return asdict(self)
 
@@ -34,37 +49,34 @@ class ModelMixin:
 @dataclass(slots=True)
 class ScorecardCheck(ModelMixin):
     # For example: Code-Review or CII-Best-Practices
-    check_name: str | None = None
-    check_score: str | None = None
+    check_name: str = ""
+    check_score: str = ""
     # For example: Found 9/10 approved changesets
-    reason: str | None = None
-    details: list[str] | None = field(default_factory=list)
+    reason: str = ""
+    details: list[str] = field(default_factory=list)
 
     @classmethod
     def from_data(cls, check_data):
         """Return a list of check objects for a package."""
-        checks = []
-
-        for check in check_data:
-            data = {
-                "check_name": check.get("name"),
-                "check_score": str(check.get("score")),
-                "reason": check.get("reason", None),
-                "details": check.get("details", None),
-            }
-            checks.append(cls(**data))
-
-        return checks
+        return [
+            cls(
+                check_name=check.get("name") or "",
+                check_score=to_string(check.get("score")),
+                reason=check.get("reason") or "",
+                details=check.get("details") or [],
+            )
+            for check in check_data
+        ]
 
 
 @dataclass(slots=True)
 class PackageScore(ModelMixin):
     """Class for storing scorecard data related to packages."""
 
-    scoring_tool: str | None = None
-    scoring_tool_version: str | None = None
-    score: str | None = None
-    scoring_tool_documentation_url: str | None = None
+    scoring_tool: str = ""
+    scoring_tool_version: str = ""
+    score: str = ""
+    scoring_tool_documentation_url: str = ""
     # ISO 8601 date string
     score_date: str | None = None
     checks: list[ScorecardCheck] = field(default_factory=list, repr=False)
@@ -72,16 +84,15 @@ class PackageScore(ModelMixin):
     @classmethod
     def from_data(cls, scorecard_data):
         """Return PackageScore object created from a `scorecard_data` mapping."""
-        data = {
-            "score": str(scorecard_data.get("score")),
-            "scoring_tool_version": scorecard_data.get("scorecard").get("version"),
-            "scoring_tool_documentation_url": remove_fragment(
-                scorecard_data.get("checks")[0].get("documentation").get("url")
-            ),
-            # This needs to be a constant variable
-            "scoring_tool": "ossf_scorecard",
-            "score_date": scorecard_data.get("date", None),
-            "checks": ScorecardCheck.from_data(scorecard_data.get("checks", [])),
-        }
+        checks_data = scorecard_data.get("checks") or []
+        scorecard = scorecard_data.get("scorecard") or {}
 
-        return cls(**data)
+        return cls(
+            # Same value as the Django `PackageScoreMixin.ScoringTool.OSSF` choice.
+            scoring_tool="ossf-scorecard",
+            scoring_tool_version=scorecard.get("version") or "",
+            score=to_string(scorecard_data.get("score")),
+            scoring_tool_documentation_url=get_documentation_url(checks_data),
+            score_date=scorecard_data.get("date"),
+            checks=ScorecardCheck.from_data(checks_data),
+        )

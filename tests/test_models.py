@@ -6,19 +6,21 @@
 # See https://aboutcode.org for more information about nexB OSS projects.
 #
 
+import pytest
+
 from scorecode.models import PackageScore
 from scorecode.models import ScorecardCheck
 
 
 def test_package_score_to_dict():
     check = ScorecardCheck(check_name="Code-Review", check_score="9", reason="Found 9/10")
-    package_score = PackageScore(scoring_tool="ossf_scorecard", score="8.3", checks=[check])
+    package_score = PackageScore(scoring_tool="ossf-scorecard", score="8.3", checks=[check])
 
     assert package_score.to_dict() == {
-        "scoring_tool": "ossf_scorecard",
-        "scoring_tool_version": None,
+        "scoring_tool": "ossf-scorecard",
+        "scoring_tool_version": "",
         "score": "8.3",
-        "scoring_tool_documentation_url": None,
+        "scoring_tool_documentation_url": "",
         "score_date": None,
         "checks": [
             {
@@ -35,3 +37,40 @@ def test_package_score_from_dict_ignores_unknown_keys():
     package_score = PackageScore.from_dict({"score": "8.3", "unknown": "value"})
 
     assert package_score == PackageScore(score="8.3")
+
+
+@pytest.mark.parametrize(
+    "scorecard_data",
+    [
+        {},
+        {"score": None, "scorecard": None, "checks": None, "date": None},
+        {"checks": []},
+        {"checks": [{"documentation": None}]},
+    ],
+)
+def test_package_score_from_data_incomplete_response(scorecard_data):
+    package_score = PackageScore.from_data(scorecard_data)
+
+    assert package_score.scoring_tool == "ossf-scorecard"
+    assert package_score.scoring_tool_version == ""
+    assert package_score.score == ""
+    assert package_score.scoring_tool_documentation_url == ""
+    assert package_score.score_date is None
+
+
+def test_scorecard_check_from_data_incomplete_check():
+    checks = ScorecardCheck.from_data(
+        [
+            {},
+            {"name": "Fuzzing", "score": 0, "reason": None, "details": None},
+            {"name": "Packaging", "score": -1, "reason": "packaging workflow not detected"},
+        ]
+    )
+
+    assert checks == [
+        ScorecardCheck(),
+        ScorecardCheck(check_name="Fuzzing", check_score="0"),
+        ScorecardCheck(
+            check_name="Packaging", check_score="-1", reason="packaging workflow not detected"
+        ),
+    ]

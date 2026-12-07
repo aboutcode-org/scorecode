@@ -13,6 +13,7 @@ import pytest
 
 from scorecode.contrib.django.models import PackageScoreMixin
 from scorecode.contrib.django.models import ScorecardChecksMixin
+from scorecode.models import PackageScore
 
 
 @pytest.mark.parametrize(
@@ -37,3 +38,8 @@ def test_parse_score_date_custom_formats():
 @pytest.mark.parametrize("mixin", [PackageScoreMixin, ScorecardChecksMixin])
 def test_mixins_are_abstract(mixin):
     assert mixin._meta.abstract is True
+
+
+def test_package_score_scoring_tool_is_a_mixin_choice():
+    scoring_tool = PackageScore.from_data({}).scoring_tool
+    assert scoring_tool == PackageScoreMixin.ScoringTool.OSSF

@@ -7,7 +7,8 @@
 #
 
 
-def remove_fragment(url: str):
-    """Return a URL without fragments"""
-    if url:
-        return url.split("#", maxsplit=1)[0]
+def remove_fragment(url):
+    """Return ``url`` without its fragment, or an empty string when it is empty."""
+    if not url:
+        return ""
+    return url.split("#", maxsplit=1)[0]
