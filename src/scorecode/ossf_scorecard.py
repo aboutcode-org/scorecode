@@ -121,6 +121,8 @@ def extract_repo_info(url, check_url_existence=False):
 
     platform = hostname.removeprefix("www.")
     org, repo = path_parts
+    # Package manifests often reference the clone URL of the repository.
+    repo = repo.removesuffix(".git")
     if not is_scored_repository(platform, org, repo):
         return None
 
