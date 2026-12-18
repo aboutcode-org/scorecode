@@ -15,8 +15,11 @@ import requests
 from scorecode import OSSF_SCORECARD_API_URL
 from scorecode.models import PackageScore
 
-# Timeout in seconds of the requests to the repository hosts and the Scorecard API.
+# Timeout in seconds of the requests to the Scorecard API.
 REQUEST_TIMEOUT = 10
+
+# Reuses the connections to the Scorecard API when fetching the scores of many packages.
+session = requests.Session()
 
 RepoData = namedtuple("RepoData", ["platform", "org", "repo"])
 
@@ -64,7 +67,7 @@ def fetch_scorecard(platform, org, repo):
         raise ValueError(f"Unsupported repository: {platform}/{org}/{repo}")
 
     url = f"{OSSF_SCORECARD_API_URL}/projects/{platform}/{org}/{repo}"
-    response = requests.get(url, timeout=REQUEST_TIMEOUT)
+    response = session.get(url, timeout=REQUEST_TIMEOUT)
     response.raise_for_status()
     return PackageScore.from_data(response.json())
 
@@ -72,7 +75,7 @@ def fetch_scorecard(platform, org, repo):
 def is_available():
     """Return True if the Scorecard API is available."""
     try:
-        response = requests.get(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
+        response = session.get(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
     except requests.RequestException:
         return False
@@ -87,7 +90,7 @@ def fetch_scorecard_info(package):
     """
     url = package.vcs_url
     if url:
-        repo_data = extract_repo_info(url, check_url_existence=True)
+        repo_data = extract_repo_info(url)
         if repo_data:
             try:
                 return fetch_scorecard(
@@ -99,7 +102,7 @@ def fetch_scorecard_info(package):
                     raise
 
 
-def extract_repo_info(url, check_url_existence=False):
+def extract_repo_info(url):
     """Extract platform, org, and repo from a given GitHub or GitLab URL."""
     # Browsers read a backslash as a path separator, and `urlparse` as part of the
     # userinfo: "https://example.org\@github.com/org/repo" points to example.org.
@@ -121,15 +124,9 @@ def extract_repo_info(url, check_url_existence=False):
 
     platform = hostname.removeprefix("www.")
     org, repo = path_parts
+    # Package manifests often reference the clone URL of the repository.
+    repo = repo.removesuffix(".git")
     if not is_scored_repository(platform, org, repo):
         return None
-
-    if check_url_existence:
-        try:
-            response = requests.head(f"https://{platform}/{org}/{repo}", timeout=REQUEST_TIMEOUT)
-        except requests.RequestException:
-            return None
-        if not response.ok:
-            return None
 
     return RepoData(platform=platform, org=org, repo=repo)

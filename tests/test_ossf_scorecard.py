@@ -27,7 +27,7 @@ def test_fetch_scorecard():
     response_location = TEST_DATA_DIR / "ossf-scorecard-response.json"
     scorecard_data = json.loads(response_location.read_text())
 
-    with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
+    with mock.patch("scorecode.ossf_scorecard.session.get") as mock_get:
         mock_get.return_value.json.return_value = scorecard_data
         package_score = fetch_scorecard("github.com", "ossf", "scorecard")
 
@@ -51,33 +51,20 @@ def test_fetch_scorecard():
 
 
 def test_is_available_timeout():
-    with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
+    with mock.patch("scorecode.ossf_scorecard.session.get") as mock_get:
         is_available()
     mock_get.assert_called_once_with(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
 
 
-def test_extract_repo_info_existence_check_drops_userinfo_and_port():
-    url = "https://attacker.test@github.com:8443/ossf/scorecard"
-    with mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head:
-        extract_repo_info(url, check_url_existence=True)
-    mock_head.assert_called_once_with("https://github.com/ossf/scorecard", timeout=REQUEST_TIMEOUT)
-
-
-def test_extract_repo_info_existence_check_timeout():
-    with mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head:
-        extract_repo_info("https://github.com/ossf/scorecard", check_url_existence=True)
-    mock_head.assert_called_once_with("https://github.com/ossf/scorecard", timeout=REQUEST_TIMEOUT)
-
-
 def test_fetch_scorecard_raises_on_error_response():
-    with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
+    with mock.patch("scorecode.ossf_scorecard.session.get") as mock_get:
         mock_get.return_value.raise_for_status.side_effect = requests.HTTPError("404")
         with pytest.raises(requests.HTTPError):
             fetch_scorecard("github.com", "ossf", "missing")
 
 
 def test_is_available():
-    with mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get:
+    with mock.patch("scorecode.ossf_scorecard.session.get") as mock_get:
         assert is_available() is True
 
         mock_get.return_value.raise_for_status.side_effect = requests.HTTPError("503")
@@ -93,8 +80,9 @@ def test_is_available():
         ("https://github.com/ossf/scorecard", ("github.com", "ossf", "scorecard")),
         ("https://gitlab.com/gitlab-org/gitlab/", ("gitlab.com", "gitlab-org", "gitlab")),
         ("https://www.github.com/ossf/scorecard", ("github.com", "ossf", "scorecard")),
-        ("git+https://github.com/ossf/scorecard.git", ("github.com", "ossf", "scorecard.git")),
+        ("git+https://github.com/ossf/scorecard.git", ("github.com", "ossf", "scorecard")),
         ("ssh://git@github.com/ossf/scorecard", ("github.com", "ossf", "scorecard")),
+        ("https://user@github.com:8443/ossf/scorecard", ("github.com", "ossf", "scorecard")),
         ("git://gitlab.com/gitlab-org/gitlab", ("gitlab.com", "gitlab-org", "gitlab")),
         ("git+git://github.com/ossf/scorecard", ("github.com", "ossf", "scorecard")),
         ("https://example.org/ossf/scorecard", None),
@@ -125,9 +113,7 @@ def test_extract_repo_info(url, expected):
     ],
 )
 def test_extract_repo_info_rejects_unsupported_urls(url):
-    with mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head:
-        assert extract_repo_info(url, check_url_existence=True) is None
-    mock_head.assert_not_called()
+    assert extract_repo_info(url) is None
 
 
 @pytest.mark.parametrize(
@@ -137,25 +123,14 @@ def test_extract_repo_info_rejects_unsupported_urls(url):
         "https://gitlab.com/group/subgroup/project",
         "https://github.com/../scorecard",
         "https://github.com/ossf/..",
+        "https://github.com/ossf/.git",
+        "https://github.com/ossf/...git",
         "https://github.com/ossf/score%2Fcard",
         "https://github.com/ossf/score card",
     ],
 )
 def test_extract_repo_info_rejects_unsupported_paths(url):
-    with mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head:
-        assert extract_repo_info(url, check_url_existence=True) is None
-    mock_head.assert_not_called()
-
-
-def test_extract_repo_info_missing_repository():
-    url = "https://github.com/ossf/scorecard"
-
-    with mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head:
-        mock_head.return_value.ok = False
-        assert extract_repo_info(url, check_url_existence=True) is None
-
-        mock_head.side_effect = requests.ConnectionError
-        assert extract_repo_info(url, check_url_existence=True) is None
+    assert extract_repo_info(url) is None
 
 
 @pytest.mark.parametrize(
@@ -170,7 +145,7 @@ def test_extract_repo_info_missing_repository():
 )
 def test_fetch_scorecard_rejects_unsupported_repository(platform, org, repo):
     with (
-        mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get,
+        mock.patch("scorecode.ossf_scorecard.session.get") as mock_get,
         pytest.raises(ValueError, match="Unsupported repository"),
     ):
         fetch_scorecard(platform, org, repo)
@@ -180,11 +155,7 @@ def test_fetch_scorecard_rejects_unsupported_repository(platform, org, repo):
 def test_fetch_scorecard_info():
     package = mock.Mock(vcs_url="https://github.com/ossf/scorecard")
 
-    with (
-        mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head,
-        mock.patch("scorecode.ossf_scorecard.fetch_scorecard") as mock_fetch,
-    ):
-        mock_head.return_value.ok = True
+    with mock.patch("scorecode.ossf_scorecard.fetch_scorecard") as mock_fetch:
         assert fetch_scorecard_info(package) == mock_fetch.return_value
 
     mock_fetch.assert_called_once_with(platform="github.com", org="ossf", repo="scorecard")
@@ -199,11 +170,7 @@ def make_response(status_code):
 def test_fetch_scorecard_info_unscored_repository():
     package = mock.Mock(vcs_url="https://github.com/aboutcode-org/scorecode")
 
-    with (
-        mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head,
-        mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get,
-    ):
-        mock_head.return_value.ok = True
+    with mock.patch("scorecode.ossf_scorecard.session.get") as mock_get:
         mock_get.return_value = make_response(404)
         assert fetch_scorecard_info(package) is None
 
@@ -211,11 +178,7 @@ def test_fetch_scorecard_info_unscored_repository():
 def test_fetch_scorecard_info_raises_on_error_response():
     package = mock.Mock(vcs_url="https://github.com/ossf/scorecard")
 
-    with (
-        mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head,
-        mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get,
-    ):
-        mock_head.return_value.ok = True
+    with mock.patch("scorecode.ossf_scorecard.session.get") as mock_get:
         mock_get.return_value = make_response(503)
         with pytest.raises(requests.HTTPError):
             fetch_scorecard_info(package)
@@ -233,11 +196,7 @@ def test_fetch_scorecard_info_raises_on_error_response():
 def test_fetch_scorecard_info_unsupported_vcs_url(vcs_url):
     package = mock.Mock(vcs_url=vcs_url)
 
-    with (
-        mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head,
-        mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get,
-    ):
+    with mock.patch("scorecode.ossf_scorecard.session.get") as mock_get:
         assert fetch_scorecard_info(package) is None
 
-    mock_head.assert_not_called()
     mock_get.assert_not_called()
