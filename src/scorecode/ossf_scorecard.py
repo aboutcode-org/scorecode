@@ -47,15 +47,20 @@ def is_available():
 def fetch_scorecard_info(package):
     """
     Return a `PackageScore` for the repository of the ``package`` `vcs_url`,
-    or None when that URL is not a supported repository.
+    or None when that URL is not a supported repository or has no Scorecard data.
     """
     url = package.vcs_url
     if url:
         repo_data = extract_repo_info(url, check_url_existence=True)
         if repo_data:
-            return fetch_scorecard(
-                platform=repo_data.platform, org=repo_data.org, repo=repo_data.repo
-            )
+            try:
+                return fetch_scorecard(
+                    platform=repo_data.platform, org=repo_data.org, repo=repo_data.repo
+                )
+            except requests.HTTPError as error:
+                # The Scorecard API only scores a subset of the repositories.
+                if error.response.status_code != requests.codes.not_found:
+                    raise
 
 
 def extract_repo_info(url, check_url_existence=False):

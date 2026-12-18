@@ -118,6 +118,37 @@ def test_fetch_scorecard_info():
     mock_fetch.assert_called_once_with(platform="github.com", org="ossf", repo="scorecard")
 
 
+def make_response(status_code):
+    response = requests.Response()
+    response.status_code = status_code
+    return response
+
+
+def test_fetch_scorecard_info_unscored_repository():
+    package = mock.Mock(vcs_url="https://github.com/aboutcode-org/scorecode")
+
+    with (
+        mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head,
+        mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get,
+    ):
+        mock_head.return_value.ok = True
+        mock_get.return_value = make_response(404)
+        assert fetch_scorecard_info(package) is None
+
+
+def test_fetch_scorecard_info_raises_on_error_response():
+    package = mock.Mock(vcs_url="https://github.com/ossf/scorecard")
+
+    with (
+        mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head,
+        mock.patch("scorecode.ossf_scorecard.requests.get") as mock_get,
+    ):
+        mock_head.return_value.ok = True
+        mock_get.return_value = make_response(503)
+        with pytest.raises(requests.HTTPError):
+            fetch_scorecard_info(package)
+
+
 @pytest.mark.parametrize("vcs_url", ["", "https://example.org/ossf/scorecard"])
 def test_fetch_scorecard_info_unsupported_vcs_url(vcs_url):
     package = mock.Mock(vcs_url=vcs_url)

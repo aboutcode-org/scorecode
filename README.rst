@@ -32,7 +32,8 @@ Fetch the Scorecard data of a repository:
 repository.
 
 Fetch the Scorecard data of a package from its ``vcs_url`` attribute.
-``fetch_scorecard_info`` returns None when the URL is not a GitHub or GitLab repository:
+``fetch_scorecard_info`` returns None when the URL is not a GitHub or GitLab repository,
+or when the API has no data for the repository:
 
 .. code-block:: python
 
