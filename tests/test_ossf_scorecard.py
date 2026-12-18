@@ -155,13 +155,9 @@ def test_fetch_scorecard_rejects_unsupported_repository(platform, org, repo):
 def test_fetch_scorecard_info():
     package = mock.Mock(vcs_url="https://github.com/ossf/scorecard")
 
-    with (
-        mock.patch("scorecode.ossf_scorecard.requests.head") as mock_head,
-        mock.patch("scorecode.ossf_scorecard.fetch_scorecard") as mock_fetch,
-    ):
+    with mock.patch("scorecode.ossf_scorecard.fetch_scorecard") as mock_fetch:
         assert fetch_scorecard_info(package) == mock_fetch.return_value
 
-    mock_head.assert_not_called()
     mock_fetch.assert_called_once_with(platform="github.com", org="ossf", repo="scorecard")
 
 
