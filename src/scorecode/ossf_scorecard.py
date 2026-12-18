@@ -15,7 +15,7 @@ import requests
 from scorecode import OSSF_SCORECARD_API_URL
 from scorecode.models import PackageScore
 
-# Timeout in seconds of the requests to the repository hosts and the Scorecard API.
+# Timeout in seconds of the requests to the Scorecard API.
 REQUEST_TIMEOUT = 10
 
 RepoData = namedtuple("RepoData", ["platform", "org", "repo"])
@@ -87,7 +87,7 @@ def fetch_scorecard_info(package):
     """
     url = package.vcs_url
     if url:
-        repo_data = extract_repo_info(url, check_url_existence=True)
+        repo_data = extract_repo_info(url)
         if repo_data:
             try:
                 return fetch_scorecard(
@@ -99,7 +99,7 @@ def fetch_scorecard_info(package):
                     raise
 
 
-def extract_repo_info(url, check_url_existence=False):
+def extract_repo_info(url):
     """Extract platform, org, and repo from a given GitHub or GitLab URL."""
     # Browsers read a backslash as a path separator, and `urlparse` as part of the
     # userinfo: "https://example.org\@github.com/org/repo" points to example.org.
@@ -125,13 +125,5 @@ def extract_repo_info(url, check_url_existence=False):
     repo = repo.removesuffix(".git")
     if not is_scored_repository(platform, org, repo):
         return None
-
-    if check_url_existence:
-        try:
-            response = requests.head(f"https://{platform}/{org}/{repo}", timeout=REQUEST_TIMEOUT)
-        except requests.RequestException:
-            return None
-        if not response.ok:
-            return None
 
     return RepoData(platform=platform, org=org, repo=repo)
