@@ -45,8 +45,12 @@ or when the API has no data for the repository:
 
 Store the data in Django models: ``PackageScoreMixin`` and ``ScorecardChecksMixin`` in
 ``scorecode.contrib.django.models`` are abstract models providing the score and check
-fields. Django is not a dependency of ScoreCode: install it in the project using these
-mixins.
+fields. Django is an optional dependency of ScoreCode, installed with the ``django``
+extra:
+
+.. code-block:: bash
+
+    pip install "scorecode[django]"
 
 Testing
 -------
