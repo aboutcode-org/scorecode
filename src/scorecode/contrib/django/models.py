@@ -7,6 +7,7 @@
 #
 
 
+from datetime import UTC
 from datetime import datetime
 
 from django.db import models
@@ -66,7 +67,7 @@ class PackageScoreMixin(models.Model):
     def parse_score_date(cls, date_str, formats=None):
         """
         Parse a date string into a timezone-aware datetime object,
-        or return None if parsing fails.
+        or return None if parsing fails. Dates are UTC, as in the Scorecard API.
         """
         if not formats:
             formats = ["%Y-%m-%d", "%Y-%m-%dT%H:%M:%SZ"]
@@ -75,7 +76,7 @@ class PackageScoreMixin(models.Model):
             for fmt in formats:
                 try:
                     naive_datetime = datetime.strptime(date_str, fmt)
-                    return timezone.make_aware(naive_datetime, timezone.get_current_timezone())
+                    return timezone.make_aware(naive_datetime, UTC)
                 except ValueError:
                     continue
 
