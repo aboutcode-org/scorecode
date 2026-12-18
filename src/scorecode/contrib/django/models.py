@@ -14,12 +14,14 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from scorecode import OSSF_SCORECARD_SCORING_TOOL
+
 
 class PackageScoreMixin(models.Model):
     """Abstract Model for saving OSSF scorecard data."""
 
     class ScoringTool(models.TextChoices):
-        OSSF = "ossf-scorecard"
+        OSSF = OSSF_SCORECARD_SCORING_TOOL
         OTHERS = "others"
 
     scoring_tool = models.CharField(

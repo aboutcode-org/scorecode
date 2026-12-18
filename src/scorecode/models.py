@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import fields
 
+from scorecode import OSSF_SCORECARD_SCORING_TOOL
 from scorecode.utils import remove_fragment
 
 
@@ -88,8 +89,7 @@ class PackageScore(ModelMixin):
         scorecard = scorecard_data.get("scorecard") or {}
 
         return cls(
-            # Same value as the Django `PackageScoreMixin.ScoringTool.OSSF` choice.
-            scoring_tool="ossf-scorecard",
+            scoring_tool=OSSF_SCORECARD_SCORING_TOOL,
             scoring_tool_version=scorecard.get("version") or "",
             score=to_string(scorecard_data.get("score")),
             scoring_tool_documentation_url=get_documentation_url(checks_data),
