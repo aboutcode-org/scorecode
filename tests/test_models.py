@@ -86,3 +86,20 @@ def test_scorecard_check_from_data_incomplete_check():
             check_name="Packaging", check_score="-1", reason="packaging workflow not detected"
         ),
     ]
+
+
+@pytest.mark.parametrize(
+    ("documentation_url", "expected"),
+    [
+        (
+            "https://github.com/ossf/scorecard/blob/main/docs/checks.md#fuzzing",
+            "https://github.com/ossf/scorecard/blob/main/docs/checks.md",
+        ),
+        ("javascript:alert(1)", ""),
+        ("http://example.org/checks.md", ""),
+    ],
+)
+def test_package_score_from_data_documentation_url(documentation_url, expected):
+    scorecard_data = {"checks": [{"documentation": {"url": documentation_url}}]}
+    package_score = PackageScore.from_data(scorecard_data)
+    assert package_score.scoring_tool_documentation_url == expected

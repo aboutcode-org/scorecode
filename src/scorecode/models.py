@@ -23,11 +23,17 @@ def to_string(value):
 
 
 def get_documentation_url(checks_data):
-    """Return the documentation URL of the first check, without its fragment."""
+    """
+    Return the documentation URL of the first check, without its fragment.
+    Only HTTPS URLs are returned, as consumers may render this URL as a link.
+    """
     if not checks_data:
         return ""
     documentation = checks_data[0].get("documentation") or {}
-    return remove_fragment(documentation.get("url"))
+    url = remove_fragment(documentation.get("url"))
+    if not url.startswith("https://"):
+        return ""
+    return url
 
 
 class ModelMixin:

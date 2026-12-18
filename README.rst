@@ -28,8 +28,8 @@ Fetch the Scorecard data of a repository:
     for check in package_score.checks:
         print(check.check_name, check.check_score, check.reason)
 
-``fetch_scorecard`` raises a ``requests.HTTPError`` when the API has no data for the
-repository.
+``fetch_scorecard`` raises a ``ValueError`` for an unsupported platform, owner or
+repository name, and a ``requests.HTTPError`` when the API has no data for the repository.
 
 Fetch the Scorecard data of a package from its ``vcs_url`` attribute.
 ``fetch_scorecard_info`` returns None when the URL is not a GitHub or GitLab repository,
