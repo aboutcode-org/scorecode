@@ -18,6 +18,9 @@ from scorecode.models import PackageScore
 # Timeout in seconds of the requests to the Scorecard API.
 REQUEST_TIMEOUT = 10
 
+# Reuses the connections to the Scorecard API when fetching the scores of many packages.
+session = requests.Session()
+
 RepoData = namedtuple("RepoData", ["platform", "org", "repo"])
 
 # The platforms scored by the OpenSSF Scorecard API. Only these exact hosts, with an
@@ -64,7 +67,7 @@ def fetch_scorecard(platform, org, repo):
         raise ValueError(f"Unsupported repository: {platform}/{org}/{repo}")
 
     url = f"{OSSF_SCORECARD_API_URL}/projects/{platform}/{org}/{repo}"
-    response = requests.get(url, timeout=REQUEST_TIMEOUT)
+    response = session.get(url, timeout=REQUEST_TIMEOUT)
     response.raise_for_status()
     return PackageScore.from_data(response.json())
 
@@ -72,7 +75,7 @@ def fetch_scorecard(platform, org, repo):
 def is_available():
     """Return True if the Scorecard API is available."""
     try:
-        response = requests.get(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
+        response = session.get(OSSF_SCORECARD_API_URL, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
     except requests.RequestException:
         return False
