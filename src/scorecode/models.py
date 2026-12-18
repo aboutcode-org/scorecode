@@ -83,6 +83,13 @@ class PackageScore(ModelMixin):
     checks: list[ScorecardCheck] = field(default_factory=list, repr=False)
 
     @classmethod
+    def from_dict(cls, mapping):
+        """Return an object built from ``mapping``, with its checks as `ScorecardCheck`."""
+        checks = [ScorecardCheck.from_dict(check) for check in mapping.get("checks") or []]
+        # The zero argument super() fails in a slots dataclass on Python 3.12.
+        return super(PackageScore, cls).from_dict({**mapping, "checks": checks})
+
+    @classmethod
     def from_data(cls, scorecard_data):
         """Return PackageScore object created from a `scorecard_data` mapping."""
         checks_data = scorecard_data.get("checks") or []
