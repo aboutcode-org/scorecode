@@ -32,7 +32,8 @@ Fetch the Scorecard data of a repository:
 repository.
 
 Fetch the Scorecard data of a package from its ``vcs_url`` attribute.
-``fetch_scorecard_info`` returns None when the URL is not a GitHub or GitLab repository:
+``fetch_scorecard_info`` returns None when the URL is not a GitHub or GitLab repository,
+or when the API has no data for the repository:
 
 .. code-block:: python
 
@@ -44,8 +45,12 @@ Fetch the Scorecard data of a package from its ``vcs_url`` attribute.
 
 Store the data in Django models: ``PackageScoreMixin`` and ``ScorecardChecksMixin`` in
 ``scorecode.contrib.django.models`` are abstract models providing the score and check
-fields. Django is not a dependency of ScoreCode: install it in the project using these
-mixins.
+fields. Django is an optional dependency of ScoreCode, installed with the ``django``
+extra:
+
+.. code-block:: bash
+
+    pip install "scorecode[django]"
 
 Testing
 -------

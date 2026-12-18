@@ -9,6 +9,8 @@
 from datetime import UTC
 from datetime import datetime
 
+from django.utils import timezone
+
 import pytest
 
 from scorecode.contrib.django.models import PackageScoreMixin
@@ -28,6 +30,12 @@ from scorecode.models import PackageScore
 )
 def test_parse_score_date(date_string, expected):
     assert PackageScoreMixin.parse_score_date(date_string) == expected
+
+
+def test_parse_score_date_ignores_current_timezone():
+    with timezone.override("Europe/Paris"):
+        parsed_date = PackageScoreMixin.parse_score_date("2025-07-24T18:50:16Z")
+    assert parsed_date == datetime(2025, 7, 24, 18, 50, 16, tzinfo=UTC)
 
 
 def test_parse_score_date_custom_formats():

@@ -39,6 +39,18 @@ def test_package_score_from_dict_ignores_unknown_keys():
     assert package_score == PackageScore(score="8.3")
 
 
+def test_package_score_from_dict_builds_checks():
+    check = ScorecardCheck(check_name="Code-Review", check_score="9", reason="Found 9/10")
+    package_score = PackageScore(score="8.3", checks=[check])
+
+    assert PackageScore.from_dict(package_score.to_dict()) == package_score
+
+
+@pytest.mark.parametrize("model", [PackageScore, ScorecardCheck])
+def test_models_have_no_instance_dict(model):
+    assert not hasattr(model(), "__dict__")
+
+
 @pytest.mark.parametrize(
     "scorecard_data",
     [

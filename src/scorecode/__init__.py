@@ -7,3 +7,5 @@
 #
 
 OSSF_SCORECARD_API_URL = "https://api.securityscorecards.dev"
+
+OSSF_SCORECARD_SCORING_TOOL = "ossf-scorecard"

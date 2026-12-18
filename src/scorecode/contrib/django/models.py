@@ -7,18 +7,21 @@
 #
 
 
+from datetime import UTC
 from datetime import datetime
 
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from scorecode import OSSF_SCORECARD_SCORING_TOOL
+
 
 class PackageScoreMixin(models.Model):
     """Abstract Model for saving OSSF scorecard data."""
 
     class ScoringTool(models.TextChoices):
-        OSSF = "ossf-scorecard"
+        OSSF = OSSF_SCORECARD_SCORING_TOOL
         OTHERS = "others"
 
     scoring_tool = models.CharField(
@@ -66,7 +69,7 @@ class PackageScoreMixin(models.Model):
     def parse_score_date(cls, date_str, formats=None):
         """
         Parse a date string into a timezone-aware datetime object,
-        or return None if parsing fails.
+        or return None if parsing fails. Dates are UTC, as in the Scorecard API.
         """
         if not formats:
             formats = ["%Y-%m-%d", "%Y-%m-%dT%H:%M:%SZ"]
@@ -75,7 +78,7 @@ class PackageScoreMixin(models.Model):
             for fmt in formats:
                 try:
                     naive_datetime = datetime.strptime(date_str, fmt)
-                    return timezone.make_aware(naive_datetime, timezone.get_current_timezone())
+                    return timezone.make_aware(naive_datetime, UTC)
                 except ValueError:
                     continue
 

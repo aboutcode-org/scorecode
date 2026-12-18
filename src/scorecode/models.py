@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from dataclasses import field
 from dataclasses import fields
 
+from scorecode import OSSF_SCORECARD_SCORING_TOOL
 from scorecode.utils import remove_fragment
 
 
@@ -30,6 +31,9 @@ def get_documentation_url(checks_data):
 
 
 class ModelMixin:
+    # Without it, the instances of the slots dataclasses still get a `__dict__`.
+    __slots__ = ()
+
     def to_dict(self):
         """Return a mapping of primitive Python types."""
         return asdict(self)
@@ -82,14 +86,20 @@ class PackageScore(ModelMixin):
     checks: list[ScorecardCheck] = field(default_factory=list, repr=False)
 
     @classmethod
+    def from_dict(cls, mapping):
+        """Return an object built from ``mapping``, with its checks as `ScorecardCheck`."""
+        checks = [ScorecardCheck.from_dict(check) for check in mapping.get("checks") or []]
+        # The zero argument super() fails in a slots dataclass on Python 3.12.
+        return super(PackageScore, cls).from_dict({**mapping, "checks": checks})
+
+    @classmethod
     def from_data(cls, scorecard_data):
         """Return PackageScore object created from a `scorecard_data` mapping."""
         checks_data = scorecard_data.get("checks") or []
         scorecard = scorecard_data.get("scorecard") or {}
 
         return cls(
-            # Same value as the Django `PackageScoreMixin.ScoringTool.OSSF` choice.
-            scoring_tool="ossf-scorecard",
+            scoring_tool=OSSF_SCORECARD_SCORING_TOOL,
             scoring_tool_version=scorecard.get("version") or "",
             score=to_string(scorecard_data.get("score")),
             scoring_tool_documentation_url=get_documentation_url(checks_data),
