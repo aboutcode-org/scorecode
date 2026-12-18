@@ -31,6 +31,9 @@ def get_documentation_url(checks_data):
 
 
 class ModelMixin:
+    # Without it, the instances of the slots dataclasses still get a `__dict__`.
+    __slots__ = ()
+
     def to_dict(self):
         """Return a mapping of primitive Python types."""
         return asdict(self)
