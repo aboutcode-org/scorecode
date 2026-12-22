@@ -12,25 +12,25 @@ VENV=.venv
 dev:
 	@echo "-> Create the virtualenv and install the development dependencies"
 	${PYTHON_EXE} -m venv ${VENV}
-	${VENV}/bin/pip install --editable ".[dev]"
+	${VENV}/Scripts/pip install --editable ".[dev]"
 
 fix:
 	@echo "-> Run Ruff format"
-	${VENV}/bin/ruff format
+	${VENV}/Scripts/ruff format
 	@echo "-> Run Ruff linter"
-	${VENV}/bin/ruff check --fix
+	${VENV}/Scripts/ruff check --fix
 
 valid: fix
 
 check:
 	@echo "-> Run Ruff linter validation"
-	${VENV}/bin/ruff check
+	${VENV}/Scripts/ruff check
 	@echo "-> Run Ruff format validation"
-	${VENV}/bin/ruff format --check
+	${VENV}/Scripts/ruff format --check
 
 test:
 	@echo "-> Run the test suite"
-	${VENV}/bin/pytest
+	${VENV}/Scripts/pytest
 
 clean:
 	@echo "-> Remove the virtualenv and the build files"
